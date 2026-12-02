@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HomeFree DVR</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="screen" aria-hidden="true"></span>HomeFree DVR</div>
+    <nav aria-label="HomeFree DVR">
+      <button id="guide-tab" class="nav-button" aria-current="page">Programme guide</button>
+      <button id="jobs-tab" class="nav-button">Recordings</button>
+      <button id="settings" class="nav-button" aria-haspopup="dialog">Settings</button>
+    </nav>
+    <div class="device">
+      <span id="device-address"></span>
+      <button id="tuners" class="tuner" title="Refresh tuner status" aria-live="polite">Checking tuners…</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="heading">
+      <div class="view-title">
+        <h1 id="page-title">Programme guide</h1>
+        <p id="timezone" class="muted"></p>
+      </div>
+      <div class="actions">
+        <button id="manual" class="button">Schedule manually</button>
+        <button id="record-now" class="button primary">Record now</button>
+      </div>
+    </div>
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <section id="guide-view" class="panel list-view" aria-labelledby="page-title">
+      <div class="filters">
+        <label class="search"><span class="visually-hidden">Search</span><input id="search" type="search" placeholder="Search programmes"></label>
+        <label>Day<select id="day"><option value="">Now and upcoming</option></select></label>
+        <label>Channel<select id="filter-channel"><option value="">All channels</option></select></label>
+        <div class="actions">
+          <button id="refresh-guide" class="button">Refresh guide</button>
+          <button id="guide-options" class="button" aria-haspopup="dialog">Guide options</button>
+        </div>
+      </div>
+      <div class="table-scroll" id="guide-scroll" role="region" aria-label="Scrollable programme guide" tabindex="0">
+        <p id="guide-message" class="empty" role="status">Loading guide…</p>
+        <div id="timeline" class="timeline" role="table" aria-label="Programme timeline" hidden>
+          <div class="timeline-row timeline-header" role="row">
+            <div class="timeline-channel" role="columnheader">Channel</div>
+            <div role="columnheader">
+              <div id="date-axis" class="date-axis"></div>
+              <div id="time-axis" class="time-axis"></div>
+            </div>
+          </div>
+          <div id="programmes" role="rowgroup"></div>
+        </div>
+      </div>
+      <div class="pager" aria-label="Timeline controls">
+        <span id="guide-count" class="muted" aria-live="polite"></span>
+        <div class="actions">
+          <button class="button small" id="prev" disabled>Earlier</button>
+          <button class="button small" id="guide-now">Now</button>
+          <button class="button small" id="next" disabled>Later</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="jobs-view" class="panel list-view" aria-labelledby="page-title" hidden>
+        <div class="recording-filters">
+          <label>Show <select id="job-filter"><option value="">All recordings</option><option value="active">Scheduled and active</option><option value="history">History</option></select></label>
+          <button id="refresh-jobs" class="button">Refresh recordings</button>
+        </div>
+        <div class="table-scroll jobs-scroll">
+          <table>
+            <thead><tr><th scope="col">Programme</th><th scope="col">Channel</th><th scope="col">Date and Time</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody id="jobs"></tbody>
+          </table>
+          <p id="jobs-message" class="empty" role="status">Loading recordings…</p>
+        </div>
+    </section>
+  </main>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <h2 id="settings-title">Settings</h2>
+      <p id="settings-warning" class="feedback" hidden></p>
+      <label>HDHomeRun IP address <input id="device-override" type="text" spellcheck="false" aria-describedby="device-override-help"></label>
+      <p id="device-override-help" class="muted">Leave blank to use the launch address shown. Save and relaunch HomeFree DVR to apply a change.</p>
+      <label>Recording folder <input id="output-dir" type="text" required spellcheck="false"></label>
+      <label>Log folder <input id="log-dir" type="text" required spellcheck="false"></label>
+      <label>Job folder <input id="job-dir" type="text" required spellcheck="false" aria-describedby="job-dir-help"></label>
+      <p id="job-dir-help" class="muted">The job folder selects the queue and history shown here.</p>
+      <label>Timezone <input id="timezone-mode" type="text" required spellcheck="false" placeholder="auto or Australia/Melbourne" aria-describedby="timezone-help"></label>
+      <p id="timezone-help" class="muted">Use <code>auto</code> for the recording host's timezone.</p>
+      <fieldset class="padding-inputs">
+        <legend>Recording padding (minutes)</legend>
+        <label>Before <input id="before" type="number" min="0" step="1" required></label>
+        <label>After <input id="after" type="number" min="0" step="1" required></label>
+        <label class="checkbox manual-default"><input id="manual-padding-default" type="checkbox"> Apply to manual schedules by default</label>
+      </fieldset>
+      <p id="settings-message" class="feedback" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="reset-settings" type="button" class="button secondary">Use launch defaults</button>
+        <button id="close-settings" type="button" data-close="settings-dialog" class="button">Cancel</button>
+        <button id="save-settings" class="button primary" type="submit">Save settings</button>
+      </div>
+      <button id="restart-gui" type="button" class="button danger">Stop HomeFree DVR and restart GUI</button>
+    </form>
+  </dialog>
+
+  <dialog id="guide-options-dialog" aria-labelledby="guide-options-title">
+    <form id="source-form">
+      <h2 id="guide-options-title">Guide options</h2>
+      <label>Guide source <input id="source" type="text" value="hdhomerun" required autocomplete="off" spellcheck="false"
+                                placeholder="HDHomeRun, XMLTV file path or URL"></label>
+      <p id="guide-options-message" class="feedback" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" data-close="guide-options-dialog" class="button">Done</button>
+        <button id="load-guide" class="button primary" type="submit">Load guide</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="programme-dialog" aria-labelledby="programme-title">
+    <h2 id="programme-title"></h2>
+    <p id="airing" class="muted"></p>
+    <p id="description"></p>
+    <label>Record on channel <select id="station"></select></label>
+    <p id="match-note" class="muted" hidden></p>
+    <div class="window">
+      <span>Recording window</span>
+      <strong id="window"></strong>
+      <span id="padding-note" class="muted"></span>
+    </div>
+    <p id="programme-message" class="muted" role="status" hidden></p>
+    <div class="dialog-actions">
+      <button class="button" type="button" data-close="programme-dialog">Close</button>
+      <button id="stream-programme" class="button" type="button" hidden>Stream live</button>
+      <button id="record-programme" class="button primary">Record programme</button>
+    </div>
+  </dialog>
+
+  <dialog id="manual-dialog" aria-labelledby="manual-title">
+    <form id="manual-form">
+      <h2 id="manual-title">Schedule manually</h2>
+      <p id="manual-zone" class="muted"></p>
+      <label>Channel <select id="manual-channel" required></select></label>
+      <div id="schedule-fields" class="form-group">
+        <label>Start <input id="manual-start" type="text" placeholder="YYYY-MM-DD HH:MM"></label>
+        <label>Stop <input id="manual-stop" type="text" placeholder="YYYY-MM-DD HH:MM"></label>
+      </div>
+      <fieldset id="manual-padding" class="padding-inputs">
+        <legend>Padding for this recording (minutes)</legend>
+        <label>Before <input id="manual-before" type="number" min="0" step="1" required></label>
+        <label>After <input id="manual-after" type="number" min="0" step="1" required></label>
+      </fieldset>
+      <label id="duration-field" hidden>Duration <input id="duration" type="text" placeholder="HH:MM:SS or seconds"></label>
+      <label>Filename <input id="filename" type="text" placeholder="Optional"></label>
+      <p id="manual-message" class="feedback" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" data-close="manual-dialog" class="button">Cancel</button>
+        <button id="manual-submit" type="submit" class="button primary">Review recording</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="review-dialog" aria-labelledby="review-title">
+    <h2 id="review-title">Review recording</h2>
+    <p id="review-name"></p>
+    <fieldset id="review-padding" class="padding-inputs">
+      <legend>Padding for this recording (minutes)</legend>
+      <label>Before <input id="review-before" type="number" min="0" step="1" required></label>
+      <label>After <input id="review-after" type="number" min="0" step="1" required></label>
+    </fieldset>
+    <dl class="review-details">
+      <dt>Starts</dt><dd id="review-start"></dd>
+      <dt>Stops</dt><dd id="review-stop"></dd>
+      <dt>Output</dt><dd id="review-path"></dd>
+    </dl>
+    <p id="review-message" class="feedback" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button id="review-back" class="button" type="button">Back</button>
+      <button id="queue" class="button primary" type="button" disabled>Queue recording</button>
+    </div>
+  </dialog>
+
+  <dialog id="job-dialog" aria-labelledby="job-title">
+    <h2 id="job-title">Recording</h2>
+    <dl id="job-details" class="review-details"></dl>
+    <p id="job-message" class="feedback" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button class="button" type="button" data-close="job-dialog">Close</button>
+      <button id="cancel-job" class="button danger" type="button" hidden>Cancel recording</button>
+      <button id="delete-job" class="button danger" type="button" hidden>Delete recording</button>
+      <button id="open-job" class="button primary" type="button" hidden>Open recording</button>
+    </div>
+  </dialog>
+</body>
+</html>
